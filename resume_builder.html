@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>履歷編輯器</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; background: #edf2f7; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── App Header ── */
+.app-header {
+  background: #1a365d; color: white;
+  padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.app-header h1 { font-size: 16px; letter-spacing: 1px; }
+.header-btns { display: flex; gap: 10px; }
+.btn-update-top {
+  background: #38a169; color: white; border: none;
+  padding: 7px 18px; border-radius: 5px; cursor: pointer; font-size: 13px;
+}
+.btn-pdf {
+  background: #e53e3e; color: white; border: none;
+  padding: 7px 18px; border-radius: 5px; cursor: pointer; font-size: 13px;
+}
+.btn-pdf:hover { background: #c53030; }
+.btn-update-top:hover { background: #2f855a; }
+
+/* ── Main Layout ── */
+.main { display: flex; flex: 1; overflow: hidden; }
+
+/* ── Form Panel ── */
+.form-panel {
+  width: 360px; min-width: 300px; background: #fff;
+  overflow-y: auto; border-right: 1px solid #e2e8f0;
+  padding: 16px; flex-shrink: 0;
+}
+.form-section { margin-bottom: 20px; }
+.form-section-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+  color: #2b6cb0; border-bottom: 2px solid #2b6cb0; padding-bottom: 4px; margin-bottom: 10px;
+}
+.form-group { margin-bottom: 8px; }
+.form-group label { display: block; font-size: 11px; color: #718096; margin-bottom: 3px; }
+.form-group input, .form-group textarea, .form-group select {
+  width: 100%; border: 1px solid #e2e8f0; border-radius: 4px;
+  padding: 6px 9px; font-size: 12px; outline: none; color: #2d3748;
+  transition: border-color 0.2s; font-family: inherit;
+}
+.form-group input:focus, .form-group textarea:focus { border-color: #2b6cb0; }
+.form-group textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+
+.list-item {
+  background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 6px;
+  padding: 10px; margin-bottom: 8px; position: relative;
+}
+.list-item-remove {
+  position: absolute; top: 6px; right: 6px;
+  background: none; border: none; color: #fc8181; cursor: pointer; font-size: 15px; line-height: 1;
+}
+.list-item-remove:hover { color: #e53e3e; }
+.btn-add {
+  background: #ebf8ff; color: #2b6cb0; border: 1px solid #bee3f8;
+  padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; margin-top: 4px;
+}
+.btn-add:hover { background: #bee3f8; }
+
+.color-row { display: flex; gap: 10px; margin-top: 4px; }
+.color-item { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; }
+.color-item label { font-size: 10px; color: #718096; }
+.color-item input[type="color"] {
+  width: 100%; height: 34px; border: 1px solid #e2e8f0;
+  border-radius: 6px; cursor: pointer; padding: 2px; background: white;
+}
+
+.photo-upload {
+  width: 80px; height: 80px; border: 2px dashed #2b6cb0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  overflow: hidden; margin: 0 auto 8px; background: #ebf8ff;
+}
+.photo-upload img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.photo-upload span { font-size: 10px; color: #a0aec0; text-align: center; padding: 4px; }
+
+/* ── Preview Panel ── */
+.preview-panel {
+  flex: 1; overflow-y: auto; padding: 24px;
+  background: #edf2f7; display: flex; justify-content: center; align-items: flex-start;
+}
+
+/* ══════════════════════════════ */
+/*        RESUME STYLES          */
+/* ══════════════════════════════ */
+#resume {
+  width: 210mm;
+  background: white;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  font-family: 'Segoe UI', 'Microsoft JhengHei', Arial, sans-serif;
+  color: #2d3748;
+  font-size: 13px;
+  overflow: hidden;
+  --c-header:  #1c3557;
+  --c-sidebar: #2d5a8e;
+  --c-accent:  #1c3557;
+}
+
+/* ── Header ── */
+.r-header {
+  background: var(--c-header);
+  padding: 26px 32px;
+  display: flex; align-items: center; gap: 22px;
+}
+.r-photo {
+  width: 90px; height: 90px; border-radius: 50%; object-fit: cover;
+  flex-shrink: 0; border: 3px solid rgba(255,255,255,0.7);
+}
+.r-photo-placeholder {
+  width: 90px; height: 90px; border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  color: rgba(255,255,255,0.6); font-size: 11px;
+  border: 3px solid rgba(255,255,255,0.3);
+}
+.r-name {
+  font-size: 26px; font-weight: 800; color: white;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+.r-job-title {
+  font-size: 11.5px; color: color-mix(in srgb, var(--c-header), white 65%);
+  font-weight: 500; letter-spacing: 2px; text-transform: uppercase; margin-top: 5px;
+}
+
+/* ── Two-column body ── */
+.r-body { display: flex; min-height: 0; }
+
+/* ── Left Sidebar ── */
+.r-sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--c-sidebar);
+  padding: 22px 18px;
+}
+.r-sidebar-section { margin-bottom: 20px; }
+.r-sidebar-title {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1.8px; color: white;
+  display: flex; align-items: center; gap: 7px;
+  padding-bottom: 5px; margin-bottom: 9px;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-sidebar), white 25%);
+}
+.r-sidebar-title::before {
+  content: ''; width: 7px; height: 7px;
+  background: color-mix(in srgb, var(--c-sidebar), white 55%);
+  border-radius: 50%; flex-shrink: 0;
+}
+.r-sidebar-item {
+  font-size: 11px; color: color-mix(in srgb, var(--c-sidebar), white 72%);
+  padding: 3px 0; line-height: 1.55;
+  display: flex; align-items: flex-start; gap: 6px;
+}
+.r-sidebar-icon { color: color-mix(in srgb, var(--c-sidebar), white 58%); flex-shrink: 0; width: 14px; text-align: center; font-size: 11px; }
+
+/* Skills in sidebar */
+.r-skill-block { margin-bottom: 9px; }
+.r-skill-cat-label {
+  font-size: 9.5px; font-weight: 600; text-transform: uppercase;
+  color: color-mix(in srgb, var(--c-sidebar), white 58%);
+  letter-spacing: 0.8px; margin-bottom: 4px;
+}
+.r-skill-tag {
+  display: inline-block;
+  background: color-mix(in srgb, var(--c-sidebar), transparent 72%);
+  color: color-mix(in srgb, var(--c-sidebar), white 72%);
+  border: 1px solid color-mix(in srgb, var(--c-sidebar), white 35%);
+  font-size: 9.5px; padding: 2px 7px; border-radius: 9px;
+  margin: 2px 2px 2px 0; white-space: nowrap;
+}
+
+/* ── Right Main ── */
+.r-main { flex: 1; padding: 22px 26px; background: white; overflow: hidden; }
+.r-section { margin-bottom: 18px; }
+.r-section-title {
+  font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 1.8px; color: var(--c-accent);
+  display: flex; align-items: center; gap: 7px;
+  border-bottom: 2px solid var(--c-accent);
+  padding-bottom: 5px; margin-bottom: 11px;
+}
+.r-section-title::before {
+  content: ''; width: 7px; height: 7px;
+  background: var(--c-accent); border-radius: 50%; flex-shrink: 0;
+}
+
+/* Profile */
+.r-summary-text { font-size: 11.5px; color: #4a5568; line-height: 1.7; }
+
+/* Experience */
+.r-exp-item {
+  margin-bottom: 13px; padding-bottom: 12px;
+  border-bottom: 1px solid #f0f4f8;
+}
+.r-exp-item:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+.r-exp-header {
+  display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px;
+}
+.r-exp-title { font-size: 12.5px; font-weight: 700; color: #1a202c; }
+.r-exp-date { font-size: 10.5px; color: #718096; flex-shrink: 0; margin-left: 8px; }
+.r-exp-bullets { list-style: disc; padding-left: 15px; margin-top: 4px; }
+.r-exp-bullets li { font-size: 11px; color: #4a5568; line-height: 1.65; margin-bottom: 2px; }
+
+/* Education */
+.r-edu-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.r-edu-icon {
+  width: 32px; height: 32px;
+  background: color-mix(in srgb, var(--c-accent), white 88%);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 14px;
+}
+.r-edu-year { font-size: 10.5px; color: #718096; margin-bottom: 1px; }
+.r-edu-school { font-size: 12.5px; font-weight: 700; color: #1a202c; }
+.r-edu-dept { font-size: 11px; color: #4a5568; }
+
+/* ══════════════════════════════ */
+/*          PRINT STYLES         */
+/* ══════════════════════════════ */
+@media print {
+  body { background: white !important; overflow: visible !important; height: auto !important; }
+  .app-header, .form-panel { display: none !important; }
+  .main { overflow: visible !important; }
+  .preview-panel {
+    padding: 0 !important; background: white !important;
+    overflow: visible !important; display: block !important;
+  }
+  #resume { box-shadow: none !important; width: 100% !important; }
+  .r-sidebar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .r-header  { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { margin: 0; size: A4 portrait; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>📋 履歷編輯器</h1>
+  <div class="header-btns">
+    <button class="btn-update-top" onclick="updateResume()">🔄 更新預覽</button>
+    <button class="btn-pdf" onclick="window.print()">📄 匯出 PDF</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ════════════════ FORM PANEL ════════════════ -->
+  <div class="form-panel">
+
+    <!-- Colors -->
+    <div class="form-section">
+      <div class="form-section-title">顏色設定</div>
+      <div class="color-row">
+        <div class="color-item">
+          <input type="color" id="color-header" value="#1c3557" oninput="updateColors()">
+          <label>標題欄</label>
+        </div>
+        <div class="color-item">
+          <input type="color" id="color-sidebar" value="#2d5a8e" oninput="updateColors()">
+          <label>側欄</label>
+        </div>
+        <div class="color-item">
+          <input type="color" id="color-accent" value="#1c3557" oninput="updateColors()">
+          <label>強調色</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photo -->
+    <div class="form-section">
+      <div class="form-section-title">個人照片</div>
+      <div class="photo-upload" onclick="document.getElementById('photoInput').click()" title="點擊上傳照片">
+        <img id="photoPreviewForm" src="" style="display:none" alt="">
+        <span id="photoPlaceholder">點擊<br>上傳照片</span>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="handlePhoto(event)">
+    </div>
+
+    <!-- Personal Info -->
+    <div class="form-section">
+      <div class="form-section-title">個人資料</div>
+      <div class="form-group"><label>姓名</label><input type="text" id="f-name" value="陳清嵐"></div>
+      <div class="form-group"><label>職稱 / 目標職位</label><input type="text" id="f-title" value="韌體工程師 | Firmware Engineer"></div>
+      <div class="form-group"><label>地點</label><input type="text" id="f-location" value="新北市，台灣"></div>
+      <div class="form-group"><label>電話</label><input type="text" id="f-phone" value="0973-001-887"></div>
+      <div class="form-group"><label>Email</label><input type="text" id="f-email" value="linnus820xd@gmail.com"></div>
+      <div class="form-group"><label>個人簡介</label>
+        <textarea id="f-summary">具備嵌入式系統全端開發能力，熟悉 Linux Kernel 驅動開發、Yocto 系統建置，以及 MCU 韌體架構設計。具備 Bootloader 設計、OTA 韌體更新、電源狀態機開發等實戰經驗，並能以 NVIDIA Jetson 平台整合 Edge AI 應用。</textarea>
+      </div>
+    </div>
+
+    <!-- Education -->
+    <div class="form-section">
+      <div class="form-section-title">學歷</div>
+      <div id="edu-list"></div>
+      <button class="btn-add" onclick="addEdu()">+ 新增學歷</button>
+    </div>
+
+    <!-- Technical Skills -->
+    <div class="form-section">
+      <div class="form-section-title">技術技能（主體）</div>
+      <div id="skill-list"></div>
+      <button class="btn-add" onclick="addSkill()">+ 新增技能類別</button>
+    </div>
+
+    <!-- Projects -->
+    <div class="form-section">
+      <div class="form-section-title">專案 / 工作經歷</div>
+      <div id="proj-list"></div>
+      <button class="btn-add" onclick="addProj()">+ 新增專案</button>
+    </div>
+
+    <!-- Bottom Skills (tools) -->
+    <div class="form-section">
+      <div class="form-section-title">工具 &amp; 程式語言（底部列表）</div>
+      <div id="tool-list"></div>
+      <button class="btn-add" onclick="addTool()">+ 新增工具</button>
+    </div>
+
+    <!-- Languages -->
+    <div class="form-section">
+      <div class="form-section-title">語言能力</div>
+      <div id="lang-list"></div>
+      <button class="btn-add" onclick="addLang()">+ 新增語言</button>
+    </div>
+
+    <button style="width:100%;background:#1a365d;color:white;border:none;padding:10px;border-radius:6px;cursor:pointer;font-size:13px;margin-top:4px;" onclick="updateResume()">🔄 更新履歷預覽</button>
+  </div>
+
+  <!-- ════════════════ PREVIEW PANEL ════════════════ -->
+  <div class="preview-panel">
+    <div id="resume"></div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════
+//   STATE (pre-filled data)
+// ══════════════════════════════
+let photoDataUrl = '';
+
+const state = {
+  edu: [
+    { years: '2015 - 2019', school: '國立中央大學', dept: '通訊工程學系 學士班' },
+    { years: '2019 - 2022', school: '國立陽明交通大學', dept: '電信工程研究所 碩士班' }
+  ],
+  skills: [
+    {
+      category: '作業系統與系統建置 (OS & Build Systems)',
+      items: 'Linux Kernel 驅動開發, Device Tree (DTS), Yocto Project, BitBake, dmesg, Kernel patch, Git/repo'
+    },
+    {
+      category: '微控制器與硬體通訊 (MCU & Hardware Protocols)',
+      items: 'MCU 底層開發, FreeRTOS, I2C, SPI, UART, GPIO, Register-level 讀寫, Timing 調校'
+    },
+    {
+      category: '韌體架構與電源控制 (Firmware & Power Management)',
+      items: 'Bootloader 架構設計, Intel HEX, ISP / IAP / ICP, OTA 韌體更新, 電源管理 IC 驅動, State Machine 設計'
+    },
+    {
+      category: '邊緣運算整合 (Edge AI Integration)',
+      items: 'NVIDIA Jetson 平台, TensorRT 硬體加速, YOLO 物件偵測'
+    }
+  ],
+  projects: [
+    {
+      date: '2022 - 現今',
+      title: '嵌入式 Linux 平台 BSP 與系統 Bring-up',
+      bullets: '運用 Yocto Project 與 BitBake 進行系統底層客製化編譯與建置\n負責全新硬體平台的系統 Bring-up，修改 DTS 並開發核心電源模組之 Linux Kernel 驅動\n設計跨系統電源狀態機 (State Machine)，精準排查並解決裝置異常休眠與喚醒之耗電問題'
+    },
+    {
+      date: '2022 - 現今',
+      title: 'MCU 韌體更新架構與 Bootloader 設計',
+      bullets: '從零規劃 MCU 底層 Bootloader 架構與記憶體區段 (Memory Mapping) 分配\n實作 ISP/IAP/ICP 韌體升級機制，開發資料傳輸與校驗邏輯，確保韌體更新穩定且具備異常恢復機制'
+    },
+    {
+      date: '2022 - 現今',
+      title: '軟韌體底層通訊開發與整合除錯',
+      bullets: '負責低階周邊通訊 (I2C/SPI) 驅動開發，確保系統與各類感測器、控制晶片順利交握\n利用邏輯分析儀與底層日誌 (dmesg) 進行 Debugging，解決多晶片間的通訊衝突與硬體時序 (Timing) 異常'
+    },
+    {
+      date: '2022 - 現今',
+      title: 'NVIDIA Jetson 邊緣 AI 物件偵測系統',
+      bullets: '於 NVIDIA Jetson 平台建立多相機 RTSP/MJPEG 影像串流管線\n整合 TensorRT 進行硬體加速，成功部署 YOLO 模型實現低延遲的即時物件偵測'
+    }
+  ],
+  tools: [
+    { name: 'C / C++' },
+    { name: 'Python' },
+    { name: 'Shell Script' },
+    { name: 'Git / repo' },
+    { name: 'Logic Analyzer' },
+    { name: 'OpenWRT' }
+  ],
+  langs: [
+    { lang: '中文', level: '母語' },
+    { lang: '英文', level: '流利閱讀' }
+  ]
+};
+
+// ══════════════════════════════
+//   COLOR CONTROLS
+// ══════════════════════════════
+function updateColors() {
+  const resume = document.getElementById('resume');
+  resume.style.setProperty('--c-header',  document.getElementById('color-header').value);
+  resume.style.setProperty('--c-sidebar', document.getElementById('color-sidebar').value);
+  resume.style.setProperty('--c-accent',  document.getElementById('color-accent').value);
+}
+
+// ══════════════════════════════
+//   PHOTO
+// ══════════════════════════════
+function handlePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    photoDataUrl = ev.target.result;
+    const img = document.getElementById('photoPreviewForm');
+    img.src = photoDataUrl;
+    img.style.display = 'block';
+    document.getElementById('photoPlaceholder').style.display = 'none';
+    updateResume();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ══════════════════════════════
+//   FORM RENDERING
+// ══════════════════════════════
+function renderForms() {
+  renderEduList();
+  renderSkillList();
+  renderProjList();
+  renderToolList();
+  renderLangList();
+}
+
+function renderEduList() {
+  document.getElementById('edu-list').innerHTML = state.edu.map((e, i) => `
+    <div class="list-item">
+      <button class="list-item-remove" onclick="removeItem('edu',${i})">✕</button>
+      <div class="form-group"><label>年份</label><input value="${esc(e.years)}" oninput="state.edu[${i}].years=this.value"></div>
+      <div class="form-group"><label>學校</label><input value="${esc(e.school)}" oninput="state.edu[${i}].school=this.value"></div>
+      <div class="form-group"><label>科系 / 學位</label><input value="${esc(e.dept)}" oninput="state.edu[${i}].dept=this.value"></div>
+    </div>`).join('');
+}
+
+function renderSkillList() {
+  document.getElementById('skill-list').innerHTML = state.skills.map((s, i) => `
+    <div class="list-item">
+      <button class="list-item-remove" onclick="removeItem('skills',${i})">✕</button>
+      <div class="form-group"><label>類別名稱</label><input value="${esc(s.category)}" oninput="state.skills[${i}].category=this.value"></div>
+      <div class="form-group"><label>技能（逗號分隔）</label><textarea oninput="state.skills[${i}].items=this.value">${esc(s.items)}</textarea></div>
+    </div>`).join('');
+}
+
+function renderProjList() {
+  document.getElementById('proj-list').innerHTML = state.projects.map((p, i) => `
+    <div class="list-item">
+      <button class="list-item-remove" onclick="removeItem('projects',${i})">✕</button>
+      <div class="form-group"><label>時間</label><input value="${esc(p.date)}" oninput="state.projects[${i}].date=this.value"></div>
+      <div class="form-group"><label>專案 / 職稱</label><input value="${esc(p.title)}" oninput="state.projects[${i}].title=this.value"></div>
+      <div class="form-group"><label>內容要點（每行一條）</label>
+        <textarea style="min-height:90px" oninput="state.projects[${i}].bullets=this.value">${esc(p.bullets)}</textarea>
+      </div>
+    </div>`).join('');
+}
+
+function renderToolList() {
+  document.getElementById('tool-list').innerHTML = state.tools.map((t, i) => `
+    <div class="list-item" style="display:flex;gap:8px;align-items:center;padding:8px;">
+      <input style="flex:1;border:1px solid #e2e8f0;border-radius:4px;padding:5px 8px;font-size:12px;" value="${esc(t.name)}" oninput="state.tools[${i}].name=this.value">
+      <button class="list-item-remove" style="position:static;flex-shrink:0;" onclick="removeItem('tools',${i})">✕</button>
+    </div>`).join('');
+}
+
+function renderLangList() {
+  document.getElementById('lang-list').innerHTML = state.langs.map((l, i) => `
+    <div class="list-item">
+      <button class="list-item-remove" onclick="removeItem('langs',${i})">✕</button>
+      <div class="form-group"><label>語言</label><input value="${esc(l.lang)}" oninput="state.langs[${i}].lang=this.value"></div>
+      <div class="form-group"><label>程度</label><input value="${esc(l.level)}" oninput="state.langs[${i}].level=this.value"></div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════
+//   ADD / REMOVE
+// ══════════════════════════════
+function addEdu()   { state.edu.push({ years:'', school:'', dept:'' }); renderEduList(); }
+function addSkill() { state.skills.push({ category:'', items:'' }); renderSkillList(); }
+function addProj()  { state.projects.push({ date:'', title:'', bullets:'' }); renderProjList(); }
+function addTool()  { state.tools.push({ name:'' }); renderToolList(); }
+function addLang()  { state.langs.push({ lang:'', level:'' }); renderLangList(); }
+
+function removeItem(arr, i) {
+  state[arr].splice(i, 1);
+  if (arr === 'edu')      renderEduList();
+  if (arr === 'skills')   renderSkillList();
+  if (arr === 'projects') renderProjList();
+  if (arr === 'tools')    renderToolList();
+  if (arr === 'langs')    renderLangList();
+}
+
+// ══════════════════════════════
+//   RESUME RENDER
+// ══════════════════════════════
+function updateResume() {
+  const name     = v('f-name');
+  const jobTitle = v('f-title');
+  const location = v('f-location');
+  const phone    = v('f-phone');
+  const email    = v('f-email');
+  const summary  = v('f-summary');
+
+  // Photo
+  const photoHtml = photoDataUrl
+    ? `<img class="r-photo" src="${photoDataUrl}" alt="photo">`
+    : `<div class="r-photo-placeholder">照片</div>`;
+
+  // ── Sidebar: Contact ──
+  const contactHtml = [
+    location && `<div class="r-sidebar-item"><span class="r-sidebar-icon">📍</span>${h(location)}</div>`,
+    phone    && `<div class="r-sidebar-item"><span class="r-sidebar-icon">📞</span>${h(phone)}</div>`,
+    email    && `<div class="r-sidebar-item"><span class="r-sidebar-icon">✉</span>${h(email)}</div>`
+  ].filter(Boolean).join('');
+
+  // ── Sidebar: Skills (category + tags) ──
+  const sidebarSkillsHtml = state.skills.map(s => {
+    const shortCat = s.category.replace(/\s*[\(（][^)）]*[\)）]/g,'').trim();
+    const tags = s.items.split(',').map(t=>t.trim()).filter(Boolean)
+      .map(t=>`<span class="r-skill-tag">${h(t)}</span>`).join('');
+    return `<div class="r-skill-block">
+      <div class="r-skill-cat-label">${h(shortCat)}</div>
+      <div>${tags}</div>
+    </div>`;
+  }).join('');
+
+  // ── Sidebar: Tools ──
+  const toolsHtml = state.tools.map(t =>
+    `<div class="r-sidebar-item"><span class="r-sidebar-icon">▸</span>${h(t.name)}</div>`
+  ).join('');
+
+  // ── Sidebar: Languages ──
+  const langsHtml = state.langs.map(l =>
+    `<div class="r-sidebar-item"><span class="r-sidebar-icon">◈</span>${h(l.lang)}${l.level ? `&ensp;<span style="color:#718096;font-size:10px;">${h(l.level)}</span>` : ''}</div>`
+  ).join('');
+
+  // ── Main: Profile summary ──
+  const summaryHtml = `<div class="r-summary-text">${h(summary)}</div>`;
+
+  // ── Main: Experience / Projects ──
+  const projectsHtml = state.projects.map(p => `
+    <div class="r-exp-item">
+      <div class="r-exp-header">
+        <div class="r-exp-title">${h(p.title)}</div>
+        <div class="r-exp-date">${h(p.date)}</div>
+      </div>
+      <ul class="r-exp-bullets">
+        ${p.bullets.split('\n').filter(b=>b.trim()).map(b=>`<li>${h(b.trim())}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  // ── Main: Education ──
+  const eduHtml = state.edu.map(e => `
+    <div class="r-edu-item">
+      <div class="r-edu-icon">🎓</div>
+      <div>
+        <div class="r-edu-year">${h(e.years)}</div>
+        <div class="r-edu-school">${h(e.school)}</div>
+        <div class="r-edu-dept">${h(e.dept)}</div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('resume').innerHTML = `
+    <!-- ── HEADER ── -->
+    <div class="r-header">
+      ${photoHtml}
+      <div>
+        <div class="r-name">${h(name)}</div>
+        <div class="r-job-title">${h(jobTitle)}</div>
+      </div>
+    </div>
+
+    <!-- ── BODY (two columns) ── -->
+    <div class="r-body">
+
+      <!-- Left sidebar -->
+      <div class="r-sidebar">
+        <div class="r-sidebar-section">
+          <div class="r-sidebar-title">Contact</div>
+          ${contactHtml}
+        </div>
+        <div class="r-sidebar-section">
+          <div class="r-sidebar-title">Skills</div>
+          ${sidebarSkillsHtml}
+        </div>
+        <div class="r-sidebar-section">
+          <div class="r-sidebar-title">Tools &amp; Languages</div>
+          ${toolsHtml}
+        </div>
+        <div class="r-sidebar-section">
+          <div class="r-sidebar-title">Languages</div>
+          ${langsHtml}
+        </div>
+      </div>
+
+      <!-- Right main -->
+      <div class="r-main">
+        <div class="r-section">
+          <div class="r-section-title">Profile</div>
+          ${summaryHtml}
+        </div>
+        <div class="r-section">
+          <div class="r-section-title">Work Experience</div>
+          ${projectsHtml}
+        </div>
+        <div class="r-section">
+          <div class="r-section-title">Education</div>
+          ${eduHtml}
+        </div>
+      </div>
+
+    </div>
+  `;
+}
+
+// ══════════════════════════════
+//   HELPERS
+// ══════════════════════════════
+function v(id) { return document.getElementById(id).value; }
+function h(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+function esc(s) { return String(s).replace(/"/g,'&quot;'); }
+
+// ══════════════════════════════
+//   INIT
+// ══════════════════════════════
+renderForms();
+updateResume();
+updateColors();
+</script>
+</body>
+</html>
